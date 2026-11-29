@@ -93,6 +93,11 @@ FINDING_INSTRUCTIONS = (
 # 2. Subagent definitions (description + prompt + restricted tools)
 # =====================================================================
 
+"""
+With the Anthropic SDK (claude-cert-multi-agent-orchestration file), you build the API request, so you add the search tool and the defer_loading flags. With claude_agent_sdk, the SDK starts the bundled Claude Code binary, and Claude Code builds the request. It adds the tool_search_tool_regex_20251119 entry and the defer_loading: true flags itself.
+tools=["Read", "Grep", "Glob"] is an allowlist for the subagent. It says which tools this subagent may use. It isn't an API tool definition like the tools=[...] list in the Anthropic SDK. You're choosing from tools Claude Code already has, and you aren't writing schemas.
+
+"""
 WEB_SEARCH_AGENT = AgentDefinition(
     description="Searches the web and returns findings with source URLs and page titles.",
     prompt=(
@@ -105,6 +110,11 @@ WEB_SEARCH_AGENT = AgentDefinition(
     model="inherit",
 )
 
+"""
+With the Anthropic SDK (claude-cert-multi-agent-orchestration file), you build the API request, so you add the search tool and the defer_loading flags. With claude_agent_sdk, the SDK starts the bundled Claude Code binary, and Claude Code builds the request. It adds the tool_search_tool_regex_20251119 entry and the defer_loading: true flags itself.
+tool
+tools=["Read", "Grep", "Glob"] is an allowlist for the subagent. It says which tools this subagent may use. It isn't an API tool definition like the tools=[...] list in the Anthropic SDK. You're choosing from tools Claude Code already has, and you aren't writing schemas.
+"""
 DOC_ANALYSIS_AGENT = AgentDefinition(
     description="Reads local documents and returns analysis with document names and page references.",
     prompt=(
