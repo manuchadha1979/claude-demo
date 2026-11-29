@@ -112,7 +112,7 @@ def run_agentic_loop(user_input):
         # (The exercise says client.messages.create; the gateway needs the beta
         # endpoint because of the tool search / defer_loading feature.)
         response = client.beta.messages.create(
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5",
             max_tokens=4096,
             tools=tools,
             messages=messages,

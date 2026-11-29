@@ -28,10 +28,7 @@ from anthropic_chat import MODELS, get_anthropic_client
 
 # --- Settings ------------------------------------------------------------
 # ALL_CAPS names are a Python convention meaning "constant: don't change me".
-# GATEWAY NOTE (error 412 "model_not_allowed_error"): MODELS[0] from
-# anthropic_chat.py resolves to claude-sonnet-4-6, which this gateway
-# integration does not allow. Use claude-sonnet-5-5, like the other scripts.
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-5"  # the gateway rejects MODELS[0] (error 412)
 MIN_SUBTOPICS = 5            # decomposition must produce at least this many
 MAX_ITERATIONS = 3           # maximum refinement rounds (safety stop)
 COVERAGE_THRESHOLD = 1.0     # 1.0 == 100%; stop refining once we reach this
@@ -78,8 +75,6 @@ class Subagent:
         messages = [{"role": "user", "content": prompt}]
         while True:  # loop forever until we "return" below
             response = client.beta.messages.create(
-                # GATEWAY NOTE: tool search / defer_loading needs the beta
-                # endpoint (client.beta.messages) plus this beta flag.
                 betas=["advanced-tool-use-2025-11-20"],
                 model=MODEL,
                 max_tokens=1500,
@@ -222,36 +217,24 @@ class Coordinator:
     def _structured(self, prompt: str, tool: dict) -> dict:
         """Get reliable JSON out of the model by FORCING it to call one tool.
         The tool's input_schema is the shape of the data we want back."""
-        # GATEWAY NOTE (error 446 "guardrail check failed"): the tool-search
-        # guardrail rejects requests unless a NON-deferred tool search tool is
-        # present AND the real tool has defer_loading=True (a bare tools=[tool]
-        # shows tool_search_present=False, deferred_tool_count=0). This also
-        # requires client.beta.messages.create with the betas flag below.
+        # Gateway requirement (error 446): a non-deferred tool search tool must
+        # be present and the real tool must have defer_loading=True.
         response = self.client.beta.messages.create(
             model=MODEL,
-            # BUG NOTE (KeyError: 'assessments'): 3000 was too small for the
-            # coverage report. The response hit stop_reason=max_tokens and the
-            # truncated tool_use came back with EMPTY input ({}). Thinking and
-            # tool-search blocks also consume this budget. If a structured call
-            # returns {}, check stop_reason first.
-            max_tokens=8000,
+            max_tokens=8000,  # 3000 truncated the coverage report (empty tool input)
             system=self.system_prompt,
             messages=[{"role": "user", "content": f"{prompt}\n\nYou MUST respond by calling the `{tool['name']}` tool."}],
             tools=[
                 {"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"},
                 {**tool, "defer_loading": True},
             ],
-            # GATEWAY NOTE (error 400 "tool_choice type tool/any not supported"):
-            # this model rejects a forced tool_choice via the gateway, so we use
-            # "auto" and tell the model in the prompt to call the tool. The
-            # response then contains thinking / server_tool_use /
-            # tool_search_tool_result blocks before our tool_use block.
+            # This model rejects forced tool_choice ("tool"/"any") via the gateway,
+            # so we use auto and instruct the model to call the tool in the prompt.
             tool_choice={"type": "auto"},
             betas=["advanced-tool-use-2025-11-20"],
         )
         # next(...) returns the first match from the generator expression.
         result = next(b.input for b in response.content if b.type == "tool_use")
-        # Debug aid: shows stop_reason (max_tokens => truncated/empty input).
         print(f"[debug] {tool['name']} stop={response.stop_reason} blocks={[b.type for b in response.content]} usage={response.usage.output_tokens}")
         return result
 
@@ -407,8 +390,6 @@ class Coordinator:
     def synthesize(self, topic: str, subtopics: list[str], findings: dict) -> str:
         response = self.client.messages.create(
             model=MODEL,
-            # KNOWN ISSUE: 4000 can truncate the final report, which made the
-            # verification fail for 'biomass'/'fusion'. Raise it if that recurs.
             max_tokens=4000,
             system=self.system_prompt,
             messages=[

@@ -1,0 +1,8 @@
+--- Page 1 ---
+Solar photovoltaic capacity grew faster than any other power source in the 2020s, driven by falling module prices.
+
+--- Page 2 ---
+Onshore wind is typically the lowest-cost new generation in many regions; offshore wind offers higher capacity factors at higher capital cost.
+
+--- Page 3 ---
+Geothermal provides firm baseload power but is limited to geologically suitable sites. Enhanced geothermal systems aim to widen that footprint.
