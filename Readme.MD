@@ -1,6 +1,17 @@
 # Agentic Application Development: Real Enterprise Systems Guide
 
 ## How to set-up
+set gateway
+export ANTHROPIC_BASE_URL="https://ai-gateway.anton-dev.pan.run"
+set LLM api key <- No neeeded I think because the gateway handles the auth
+export ANTHROPIC_API_KEY="sk-ant-..."
+
+install github
+# 1. Install the GitHub CLI if you don't have it (macOS)
+brew install gh
+
+# 2. Log in
+gh auth login
 
 # 1. Log in to Azure
 az login --tenant <tenant-id> --use-device-code
